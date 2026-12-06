@@ -22,6 +22,25 @@
 #define INPUT_FILE "input.txt"
 #define OUTPUT_FILE "output.txt"
 
+
+// --- лаба 4 ---
+#define MAP_MIN_SIZE 5
+#define MAP_MAX_SIZE 30
+#define OBSTACLE_MIN_PERCENT 15
+#define OBSTACLE_MAX_PERCENT 30
+#define PERCENT_TOTAL 100
+#define COLLAPSE_PERIOD 5 // раз во столько ходов обрушается кольцо пола
+#define DIR_INPUT_LEN 8
+#define CHAR_WALL '#'
+#define CHAR_FLOOR '.'
+#define CHAR_TREE 'T'
+#define CHAR_ROCK 'R'
+#define CHAR_HERO '@'
+#define CHAR_STAIRS_UP 'U'
+#define CHAR_STAIRS_DOWN 'D'
+#define CHAR_ABYSS ' ' // Бездна - пустота
+
+
 // проверяет,ввели ли число или что то другое
 int readInt()
 {
@@ -384,4 +403,103 @@ int main()
     } while (action != 0);
 
     return 0;
+}
+
+
+
+// раздел для 4 лабы //
+
+int randomInRange(int min, int max)
+{
+    return min + rand() % (max - min + 1);
+}
+
+// выделяем память под карту: сначала массив указателей на строки, потом каждую строку
+char** createMap(int height, int width)
+{
+    char** map = (char**)malloc(height * sizeof(char*));
+    if (map == NULL)
+    {
+        return NULL;
+    }
+    for (int y = 0; y < height; y++)
+    {
+        map[y] = (char*)malloc(width * sizeof(char));
+        if (map[y] == NULL)
+        {
+            // не хватило памяти: освобождаем всё, что успели выделить
+            for (int i = 0; i < y; i++)
+            {
+                free(map[i]);
+            }
+            free(map);
+            return NULL;
+        }
+    }
+    return map;
+}
+
+// освобождаем в обратном порядке: сначала строки, потом массив указателей
+void freeMap(char** map, int height)
+{
+    for (int y = 0; y < height; y++)
+    {
+        free(map[y]);
+    }
+    free(map);
+}
+
+// создаёт и заполняет новый этаж. 
+char** generateFloor(int* height, int* width, int* hero_x, int* hero_y)
+{
+    *height = randomInRange(MAP_MIN_SIZE, MAP_MAX_SIZE);
+    *width = randomInRange(MAP_MIN_SIZE, MAP_MAX_SIZE);
+    char** map = createMap(*height, *width);
+    if (map == NULL)
+    {
+        return NULL;
+    }
+
+    // стены по краям, пол внутри
+    for (int y = 0; y < *height; y++)
+    {
+        for (int x = 0; x < *width; x++)
+        {
+            if (y == 0 || y == *height - 1 || x == 0 || x == *width - 1)
+            {
+                map[y][x] = CHAR_WALL;
+            }
+            else
+            {
+                map[y][x] = CHAR_FLOOR;
+            }
+        }
+    }
+
+    // выбираем положение героя и лестницы  вверх(что бы не совпадали)
+    *hero_x = randomInRange(1, *width - 2);
+    *hero_y = randomInRange(1, *height - 2);
+    int up_x, up_y;
+    do
+    {
+        up_x = randomInRange(1, *width - 2);
+        up_y = randomInRange(1, *height - 2);
+    } while (up_x == *hero_x && up_y == *hero_y);
+
+    // случайные препятствия: деревья и камни
+    int percent = randomInRange(OBSTACLE_MIN_PERCENT, OBSTACLE_MAX_PERCENT);
+    for (int y = 1; y < *height - 1; y++)
+    {
+        for (int x = 1; x < *width - 1; x++)
+        {
+            if (rand() % PERCENT_TOTAL < percent)
+            {
+                map[y][x] = (rand() % 2 == 0) ? CHAR_TREE : CHAR_ROCK;
+            }
+        }
+    }
+
+    map[*hero_y][*hero_x] = CHAR_STAIRS_DOWN; // лестница вниз - под героем на старте
+    map[up_y][up_x] = CHAR_STAIRS_UP;
+    return map;
 }
