@@ -524,12 +524,12 @@ void printMap(char** map, int height, int width, int hero_x, int hero_y, int flo
         printf("\n");
     }
 }
-
+// можно ли встать на клетку ?
 int isWalkable(char cell)
 {
     return cell == CHAR_FLOOR || cell == CHAR_STAIRS_UP || cell == CHAR_STAIRS_DOWN;
 }
-
+// можно ли встать на клетку с кординатами х у ? (еще проверяет,не за пределами ли эта клетка)
 int canMoveTo(char** map, int height, int width, int x, int y)
 {
     if (x < 0 || x >= width || y < 0 || y >= height)
@@ -537,4 +537,17 @@ int canMoveTo(char** map, int height, int width, int x, int y)
         return 0;
     }
     return isWalkable(map[y][x]);
+}
+
+// проверяет,заперт ли герой
+int heroIsTrapped(char** map, int height, int width, int hero_x, int hero_y)
+{
+    if (map[hero_y][hero_x] == CHAR_STAIRS_DOWN)
+    {
+        return 0;
+    }
+    return !canMoveTo(map, height, width, hero_x, hero_y - 1)
+        && !canMoveTo(map, height, width, hero_x, hero_y + 1)
+        && !canMoveTo(map, height, width, hero_x - 1, hero_y)
+        && !canMoveTo(map, height, width, hero_x + 1, hero_y);
 }
