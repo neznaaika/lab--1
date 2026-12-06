@@ -503,3 +503,38 @@ char** generateFloor(int* height, int* width, int* hero_x, int* hero_y)
     map[up_y][up_x] = CHAR_STAIRS_UP;
     return map;
 }
+ 
+//  рисуем строку состояния и карту. героя рисуем поверх карты
+void printMap(char** map, int height, int width, int hero_x, int hero_y, int floor, int moves)
+{
+    printf("\nЭтаж: %d | Ходов до обрушения: %d\n", floor, COLLAPSE_PERIOD - moves % COLLAPSE_PERIOD);
+    for (int y = 0; y < height; y++)
+    {
+        for (int x = 0; x < width; x++)
+        {
+            if (x == hero_x && y == hero_y)
+            {
+                printf("%c", CHAR_HERO);
+            }
+            else
+            {
+                printf("%c", map[y][x]);
+            }
+        }
+        printf("\n");
+    }
+}
+
+int isWalkable(char cell)
+{
+    return cell == CHAR_FLOOR || cell == CHAR_STAIRS_UP || cell == CHAR_STAIRS_DOWN;
+}
+
+int canMoveTo(char** map, int height, int width, int x, int y)
+{
+    if (x < 0 || x >= width || y < 0 || y >= height)
+    {
+        return 0;
+    }
+    return isWalkable(map[y][x]);
+}
