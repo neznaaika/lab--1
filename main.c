@@ -551,3 +551,34 @@ int heroIsTrapped(char** map, int height, int width, int hero_x, int hero_y)
         && !canMoveTo(map, height, width, hero_x - 1, hero_y)
         && !canMoveTo(map, height, width, hero_x + 1, hero_y);
 }
+// читаем ход игрока
+char readDirection()
+{
+    char text[DIR_INPUT_LEN];
+    while (1)
+    {
+        readString("Ход (W/A/S/D, Q - уйти домой): ", text, DIR_INPUT_LEN);
+        if (strlen(text) == 1)
+        {
+            char c = (char)toupper((unsigned char)text[0]);
+            if (c == 'W' || c == 'A' || c == 'S' || c == 'D' || c == 'Q')
+            {
+                return c;
+            }
+        }
+        printf("Нужна одна буква: W, A, S, D или Q!\n");
+    }
+}
+// делаем сдвиг по координатам(ход)
+void directionToShift(char dir, int* dx, int* dy)
+{
+    *dx = 0;
+    *dy = 0;
+    switch (dir)
+    {
+    case 'W': *dy = -1; break;
+    case 'S': *dy = 1; break;
+    case 'A': *dx = -1; break;
+    case 'D': *dx = 1; break;
+    }
+}
