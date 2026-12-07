@@ -2,6 +2,9 @@
 #include <stdio.h>
 #include <windows.h> // нужна для SetConsoleCP (русские буквы в консоли Windows)
 #include <string.h>
+#include <stdlib.h> // malloc, free, rand
+#include <time.h>   // time для srand
+#include <ctype.h>  // toupper
 
 #define START_DAY 1
 #define START_HOUR 8
@@ -216,6 +219,7 @@ void printMenu(char* farmer_name)
     printf("[7] Найти предмет в рюкзаке по названию\n");
     printf("[8] Записать состояние в дневник фермера\n");
     printf("[9] Расписание жителей деревни\n");
+    printf("[10] Отправиться в приключение\n");
     printf("[0] Выход\n");
     printf("Ваш выбор: ");
 }
@@ -332,79 +336,6 @@ void doSchedule(int hour)
     printSchedule(output, hour, npc_names, npc_places, npc_busy, count);
     fclose(output);
 }
-
-// main (основная часть) 
-
-int main()
-{
-    SetConsoleCP(65001);
-    SetConsoleOutputCP(65001);
-
-    int current_day = START_DAY;
-    int current_hour = START_HOUR;
-    int inventory[INVENTORY_SIZE] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 0 };
-    int action;
-
-    // выводим имя фермера в шапке
-    char farmer_name[MAX_NAME_LEN];
-    readString("Как вас зовут,фермер? ",farmer_name, MAX_NAME_LEN);
-    if (strlen(farmer_name) == 0)
-    {
-        strcpy(farmer_name,DEFAULT_FARMER_NAME);
-    }
-
-    char item_names[MAX_ITEMS][MAX_NAME_LEN];
-    fillDefaultNames(item_names);
-    if (loadItemNames(item_names)== NOT_FOUND)
-    {
-        printf("Предупреждение: файл %s не найден. Используем названия по умолчанию.\n", ITEMS_FILE);
-    }
-
-    do
-    {
-        printMenu(farmer_name);
-        action = readInt();
-
-        switch (action)
-        {
-        case 1:
-            printTime(current_day, current_hour);
-            break;
-        case 2:
-            doWork(&current_day, &current_hour);
-            break;
-        case 3:
-            printInventory(inventory, INVENTORY_SIZE,item_names);
-            break;
-        case 4:
-            doPutItem(inventory);
-            break;
-        case 5:
-            doThrowItem(inventory);
-            break;
-        case 6:
-            doReverse(inventory,item_names);
-            break;
-        case 7:
-            doSearchItem(inventory,item_names);
-            break;
-        case 8:
-            doDiary(farmer_name,current_day,current_hour,inventory,item_names);
-            break;
-        case 9:
-            doSchedule(current_hour);
-            break;
-        case 0:
-            printf("Пока-пока!\n");
-            break;
-        default:
-            printf("Нет такого пункта меню!\n");
-        }
-    } while (action != 0);
-
-    return 0;
-}
-
 
 
 // раздел для 4 лабы //
@@ -581,4 +512,207 @@ void directionToShift(char dir, int* dx, int* dy)
     case 'A': *dx = -1; break;
     case 'D': *dx = 1; break;
     }
+}
+// создаем кольцо 
+int getRing(int x, int y, int height, int width)
+{
+    int ring = x;
+    if (y < ring)                  { ring = y; }
+    if (width - 1 - x < ring)      { ring = width - 1 - x; }
+    if (height - 1 - y < ring)     { ring = height - 1 - y; }
+    return ring;
+}
+
+int collapseRing(char** map, int height, int width, int ring)
+{
+    int count = 0;
+    for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+            if (getRing(x, y, height, width) == ring && map[y][x] != CHAR_STAIRS_DOWN)
+            {
+                map[y][x] = CHAR_ABYSS;
+                count++;
+            }
+    return count;
+}
+// поиск лестницы вверх
+int hasStairsUp(char** map, int height, int width)
+{
+    for (int y = 0; y < height; y++)
+        for (int x = 0; x < width; x++)
+            if (map[y][x] == CHAR_STAIRS_UP)
+            {
+                return 1;
+            }
+    return 0;
+}
+
+int handleCollapse(char** map, int height, int width, int ring, int hero_x, int hero_y)
+{
+    if (collapseRing(map, height, width, ring) == 0)
+    {
+        return 0; // обрушать уже нечего
+    }
+    printf("Пол по краю башни обрушился в Бездну!\n");
+    if (map[hero_y][hero_x] == CHAR_ABYSS)
+    {
+        printf("Вы стояли на краю и упали! Приключение окончено.\n");
+        return 1;
+    }
+    if (!hasStairsUp(map, height, width))
+    {
+        printf("Лестница вверх провалилась! Срочно эвакуируйтесь (Q) с лестницы вниз %c!\n", CHAR_STAIRS_DOWN);
+    }
+    return 0;
+}
+
+// [10] приключение в башне
+void doAdventure()
+{
+    int floor = 1, moves = 0, ring = 0;
+    int height, width, hero_x, hero_y;
+    char** map = generateFloor(&height, &width, &hero_x, &hero_y);
+    if (map == NULL)
+    {
+        printf("Ошибка: не хватило памяти для карты!\n");
+        return;
+    }
+
+    int playing = 1;
+    while (playing)
+    {
+        printMap(map, height, width, hero_x, hero_y, floor, moves);
+        if (heroIsTrapped(map, height, width, hero_x, hero_y))
+        {
+            printf("Вы зажаты со всех сторон! Вас эвакуировали домой.\n");
+            break;
+        }
+
+        char dir = readDirection();
+        if (dir == 'Q')
+        {
+            if (map[hero_y][hero_x] == CHAR_STAIRS_DOWN)
+            {
+                printf("Вы вернулись домой.\n");
+                playing = 0;
+            }
+            else
+            {
+                printf("Уйти домой можно только с лестницы вниз (%c)!\n", CHAR_STAIRS_DOWN);
+            }
+            continue;
+        }
+
+        int dx, dy;
+        directionToShift(dir, &dx, &dy);
+        if (!canMoveTo(map, height, width, hero_x + dx, hero_y + dy))
+        {
+            printf("Туда не пройти!\n");
+            continue;
+        }
+        hero_x += dx;
+        hero_y += dy;
+        moves++;
+
+        if (map[hero_y][hero_x] == CHAR_STAIRS_UP)
+        {
+            // старая карта удаляется, создаётся новая, счётчики этажа обнуляются
+            freeMap(map, height);
+            floor++;
+            moves = 0;
+            ring = 0;
+            map = generateFloor(&height, &width, &hero_x, &hero_y);
+            if (map == NULL)
+            {
+                printf("Ошибка: не хватило памяти для карты!\n");
+                return;
+            }
+            printf("Вы поднялись на этаж %d!\n", floor);
+            continue;
+        }
+
+        if (moves % COLLAPSE_PERIOD == 0)
+        {
+            ring++; // первое обрушение - кольцо 1 (пол вдоль стены), потом глубже к центру
+            if (handleCollapse(map, height, width, ring, hero_x, hero_y))
+            {
+                playing = 0;
+            }
+        }
+    }
+    freeMap(map, height);
+}
+
+int main()
+{
+    SetConsoleCP(65001);
+    SetConsoleOutputCP(65001);
+    srand((unsigned)time(NULL)); // чтобы карты каждый раз были разные
+
+    int current_day = START_DAY;
+    int current_hour = START_HOUR;
+    int inventory[INVENTORY_SIZE] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 0 };
+    int action;
+
+    // выводим имя фермера в шапке
+    char farmer_name[MAX_NAME_LEN];
+    readString("Как вас зовут,фермер? ",farmer_name, MAX_NAME_LEN);
+    if (strlen(farmer_name) == 0)
+    {
+        strcpy(farmer_name,DEFAULT_FARMER_NAME);
+    }
+
+    char item_names[MAX_ITEMS][MAX_NAME_LEN];
+    fillDefaultNames(item_names);
+    if (loadItemNames(item_names)== NOT_FOUND)
+    {
+        printf("Предупреждение: файл %s не найден. Используем названия по умолчанию.\n", ITEMS_FILE);
+    }
+
+    do
+    {
+        printMenu(farmer_name);
+        action = readInt();
+
+        switch (action)
+        {
+        case 1:
+            printTime(current_day, current_hour);
+            break;
+        case 2:
+            doWork(&current_day, &current_hour);
+            break;
+        case 3:
+            printInventory(inventory, INVENTORY_SIZE,item_names);
+            break;
+        case 4:
+            doPutItem(inventory);
+            break;
+        case 5:
+            doThrowItem(inventory);
+            break;
+        case 6:
+            doReverse(inventory,item_names);
+            break;
+        case 7:
+            doSearchItem(inventory,item_names);
+            break;
+        case 8:
+            doDiary(farmer_name,current_day,current_hour,inventory,item_names);
+            break;
+        case 9:
+            doSchedule(current_hour);
+            break;
+        case 10:
+            doAdventure();
+            break;
+        case 0:
+            printf("Пока-пока!\n");
+            break;
+        default:
+            printf("Нет такого пункта меню!\n");
+        }
+    } while (action != 0);
+
+    return 0;
 }
