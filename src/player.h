@@ -1,0 +1,56 @@
+#ifndef PLAYER_H
+#define PLAYER_H
+
+#include "utils.h"
+
+#define INVENTORY_SIZE 10
+#define EMPTY_SLOT 0
+#define MAX_ITEM_ID 9
+#define MAX_ITEMS (MAX_ITEM_ID + 1)
+#define ITEMS_FILE "items.txt"
+#define DEFAULT_FARMER_NAME "Фермер"
+
+#define START_HP 100
+#define START_STAMINA 50
+#define START_GOLD 0
+
+#define DIARY_FILE "diary.txt"
+
+struct Player
+{
+    char name[MAX_NAME_LEN];
+    int hp;
+    int max_hp;
+    int stamina;
+    int max_stamina;
+    int gold;
+    int x;
+    int y;
+    int inventory[INVENTORY_SIZE];
+};
+
+struct Player* createPlayer();
+void freePlayer(struct Player* player);
+
+void fillDefaultNames(char names[][MAX_NAME_LEN]);
+int loadItemNames(char names[][MAX_NAME_LEN]);
+
+void printInventory(struct Player* player, char names[][MAX_NAME_LEN]);
+void doPutItem(struct Player* player);
+void doThrowItem(struct Player* player);
+void reverseInventory(int inv[], int len);
+void doReverse(struct Player* player, char names[][MAX_NAME_LEN]);
+void doSearchItem(struct Player* player, char names[][MAX_NAME_LEN]);
+
+void printPlayer(struct Player* player, int day, int hour,
+                 char names[][MAX_NAME_LEN]);
+
+void printDiary(FILE* out, struct Player* player, int day,
+                int hour, char names[][MAX_NAME_LEN]);
+
+void doDiary(struct Player* player, int day, int hour,
+                char names[][MAX_NAME_LEN]);
+
+struct Player* recreatePlayer(struct Player* player);
+
+#endif
