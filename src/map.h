@@ -23,9 +23,12 @@
 #define STEP_COST 1
 
 #define FLOOR_COST 5
+#define FLOOR_COST_RELIC 1
 #define FLOOR_HOURS 1
+#define GREED_RING_STEP_COST 2
 
 #define BASE_GOLD_MULTIPLIER 10
+#define GREED_RING_GOLD_MULTIPLIER 2
 
 
 struct Map

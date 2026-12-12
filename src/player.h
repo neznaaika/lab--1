@@ -16,6 +16,19 @@
 
 #define DIARY_FILE "diary.txt"
 
+enum RelicEffect
+{
+    RELIC_NONE,
+    RELIC_GREED_RING,
+    RELIC_SPEED_BOOTS,
+    RELIC_TROLL_STONE
+};
+
+struct Relic
+{
+    enum RelicEffect effect;
+};
+
 struct Player
 {
     char name[MAX_NAME_LEN];
@@ -27,6 +40,7 @@ struct Player
     int x;
     int y;
     int inventory[INVENTORY_SIZE];
+    struct Relic relic;
 };
 
 struct Player* createPlayer();
@@ -58,5 +72,7 @@ void restorePlayer(struct Player* player);
 void doSleep(struct Player* player, int* day, int* hour);
 
 int canAdventure(struct Player* player, int hour);
+
+enum RelicEffect generateRelicEffect(void);
 
 #endif

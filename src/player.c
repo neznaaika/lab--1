@@ -27,6 +27,9 @@ struct Player* createPlayer()
     player->stamina = player->max_stamina;
 
     player->gold = START_GOLD;
+
+    player->relic.effect = RELIC_NONE;
+
     player->x = 0;
     player->y = 0;
 
@@ -273,4 +276,31 @@ int canAdventure(struct Player* player, int hour)
     }
 
     return 1;
+}
+
+// случайная генерация реликвии
+enum RelicEffect generateRelicEffect(void)
+{
+    int chance = rand() % 100;
+
+    if (chance >= 20)
+    {
+        return RELIC_NONE;
+    }
+
+    int type = rand() % 3;
+
+    switch (type)
+    {
+    case 0:
+        return RELIC_GREED_RING;
+
+    case 1:
+        return RELIC_SPEED_BOOTS;
+
+    case 2:
+        return RELIC_TROLL_STONE;
+    }
+
+    return RELIC_NONE;
 }

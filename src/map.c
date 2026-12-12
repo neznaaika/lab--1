@@ -401,7 +401,14 @@ void doAdventure(struct Player* player,int* day, int* hour)
         player->y += dy;
         moves++;
 
-        player ->stamina -= STEP_COST;
+        if (player->relic.effect == RELIC_GREED_RING)
+        {
+            player->stamina -= GREED_RING_STEP_COST;
+        }
+        else
+        {
+            player ->stamina -= STEP_COST;
+        }
 
         if(emergencyEvacuation(player,*hour))
         {
@@ -411,8 +418,16 @@ void doAdventure(struct Player* player,int* day, int* hour)
 
         if (map->cells[player->y][player->x] == CHAR_STAIRS_UP)
         {
-            player ->stamina -= FLOOR_COST;
-            addHours(day,hour,FLOOR_HOURS);
+            if (player ->relic.effect == RELIC_SPEED_BOOTS)
+            {
+                player -> stamina -= FLOOR_COST_RELIC;
+                printf("Сапоги-скороходы облегчили переход!\n");
+            }
+            else
+            {
+                player ->stamina -= FLOOR_COST;
+            }
+        addHours(day,hour,FLOOR_HOURS);
             
             if (emergencyEvacuation(player, *hour))
             {
@@ -424,9 +439,56 @@ void doAdventure(struct Player* player,int* day, int* hour)
 
             floor++;
             int reward = BASE_GOLD_MULTIPLIER * floor;
+            if (player->relic.effect == RELIC_GREED_RING)
+            {
+                reward *= GREED_RING_GOLD_MULTIPLIER;
+                printf("Кольцо жадности удвоило вашу награду!\n");
+            }
+
             player->gold += reward;
 
             printf("Вы получили %d золота за исследование этажа!\n", reward);
+            
+            enum RelicEffect foundRelic = generateRelicEffect();
+            if (foundRelic != RELIC_NONE)
+            {
+                printf("\nВы нашли реликвию!\n");
+
+                switch (foundRelic)
+                {
+                case RELIC_GREED_RING:
+                    printf("Кольцо жадности!\n");
+                    break;
+                 case RELIC_SPEED_BOOTS:
+                    printf("Сапоги-скороходы!\n");
+                    break;
+
+                case RELIC_TROLL_STONE:
+                    printf("Камень тролля!\n");
+                    break;
+
+                default:
+                    break;
+
+                }
+
+                printf("\nЧто хотите сделать?\n");
+                printf("\n[1] Надеть реликвию\n");
+                printf("\n[2] Продать за 25 золота\n");
+
+                int choice = readInRange("Ваш выбор: ",1,2);
+
+                if (choice == 1)
+                {
+                    player ->relic.effect = foundRelic;
+                    printf("Вы надели новую реликвию!\n");
+                }
+                else
+                {
+                    player->gold += 25;
+                    printf("Вы продали реликвию за 25 золота!\n");
+                }
+            }
             moves = 0;
             ring = 0;
 
