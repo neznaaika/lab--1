@@ -30,6 +30,9 @@
 #define BASE_GOLD_MULTIPLIER 10
 #define GREED_RING_GOLD_MULTIPLIER 2
 
+#define TROLL_STONE_HP_RESTORE 1
+
+
 
 struct Map
 {

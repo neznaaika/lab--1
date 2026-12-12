@@ -410,6 +410,14 @@ void doAdventure(struct Player* player,int* day, int* hour)
             player ->stamina -= STEP_COST;
         }
 
+        if (player->relic.effect == RELIC_TROLL_STONE)
+        {
+            if (player -> hp < player->max_hp)
+            {
+                player->hp += TROLL_STONE_HP_RESTORE;
+            }
+        }
+
         if(emergencyEvacuation(player,*hour))
         {
             playing = 0;
