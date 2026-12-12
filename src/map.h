@@ -22,6 +22,12 @@
 
 #define STEP_COST 1
 
+#define FLOOR_COST 5
+#define FLOOR_HOURS 1
+
+#define BASE_GOLD_MULTIPLIER 10
+
+
 struct Map
 {
     char** cells;
@@ -53,5 +59,5 @@ int hasStairsUp(struct Map* map);
 int handleCollapse(struct Map* map, struct Player* player, int ring);
 
 void doAdventure(struct Player* player,int* day, int* hour);
-
+int emergencyEvacuation(struct Player* player, int hour);
 #endif

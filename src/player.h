@@ -59,5 +59,4 @@ void doSleep(struct Player* player, int* day, int* hour);
 
 int canAdventure(struct Player* player, int hour);
 
-
 #endif

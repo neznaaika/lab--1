@@ -326,6 +326,24 @@ void printHUD(struct Player* player, int day, int hour)
     printTime(day, hour);
 }
 
+// проверка обморока и экстренная эвакуация
+int emergencyEvacuation(struct Player* player, int hour)
+{
+    if (player->stamina <= 0 || hour == NIGHT_HOUR)
+    {
+        player->stamina = 0;
+        player->gold /= 2;
+
+        printf("\nВы потеряли сознание!\n");
+        printf("Спасательная служба доставила вас домой.\n");
+        printf("Половина золота потеряна.\n");
+
+        return 1;
+    }
+
+    return 0;
+}
+
 // приключение в башне
 void doAdventure(struct Player* player,int* day, int* hour)
 {
@@ -385,12 +403,30 @@ void doAdventure(struct Player* player,int* day, int* hour)
 
         player ->stamina -= STEP_COST;
 
+        if(emergencyEvacuation(player,*hour))
+        {
+            playing = 0;
+            break;
+        }
+
         if (map->cells[player->y][player->x] == CHAR_STAIRS_UP)
         {
+            player ->stamina -= FLOOR_COST;
+            addHours(day,hour,FLOOR_HOURS);
+            
+            if (emergencyEvacuation(player, *hour))
+            {
+                playing = 0;
+                break;
+            }
             // удаляем старую карту и создаем новый этаж
             freeMap(map);
 
             floor++;
+            int reward = BASE_GOLD_MULTIPLIER * floor;
+            player->gold += reward;
+
+            printf("Вы получили %d золота за исследование этажа!\n", reward);
             moves = 0;
             ring = 0;
 
