@@ -36,6 +36,39 @@ void printMenu(struct Player* player)
     printf("Ваш выбор: ");
 }
 
+// подменю управления временем
+void doTimeMenu(struct Player* player, int* day, int* hour)
+{
+    int action;
+
+    do
+    {
+        printf("\n===== Управление временем =====\n");
+        printf("[1] Посмотреть на часы\n");
+        printf("[2] Пропустить время\n");
+        printf("[3] Лечь спать\n");
+        printf("[0] Назад\n");
+
+        action = readInRange("Ваш выбор: ", 0, 3);
+
+        switch (action)
+        {
+        case 1:
+            printTime(*day, *hour);
+            break;
+
+        case 2:
+            doWait(day, hour);
+            break;
+
+        case 3:
+            doSleep(player, day, hour);
+            break;
+        }
+
+    } while (action != 0);
+}
+
 int main()
 {
     SetConsoleCP(65001);
@@ -80,8 +113,7 @@ int main()
         {
 
             case 1:
-              printTime(current_day, current_hour);    
-              doWork(&current_day, &current_hour);    
+              doTimeMenu(player,&current_day, &current_hour);  
               break;
             case 2:
               printPlayer(player, current_day, current_hour, item_names);
@@ -108,7 +140,10 @@ int main()
               doSchedule(current_hour);
               break;
             case 10:
-              doAdventure(player);
+              if (canAdventure(player,current_hour))
+              {
+                doAdventure(player,&current_day, &current_hour);
+              }
               break;
             case 11:
               player = recreatePlayer(player);

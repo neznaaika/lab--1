@@ -53,4 +53,11 @@ void doDiary(struct Player* player, int day, int hour,
 
 struct Player* recreatePlayer(struct Player* player);
 
+void restorePlayer(struct Player* player);
+
+void doSleep(struct Player* player, int* day, int* hour);
+
+int canAdventure(struct Player* player, int hour);
+
+
 #endif

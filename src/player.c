@@ -235,3 +235,42 @@ struct Player* recreatePlayer(struct Player* player)
 
     return new_player;
 }
+
+// восстановление здоровья и выносливости
+void restorePlayer(struct Player* player)
+{
+    player->hp = player->max_hp;
+    player->stamina = player->max_stamina;
+}
+
+// сон персонажа
+void doSleep(struct Player* player, int* day, int* hour)
+{
+    (*day)++;
+    *hour = START_HOUR;
+
+    restorePlayer(player);
+
+    printf("Вы хорошо выспались!\n");
+    printf("Здоровье и выносливость восстановлены.\n");
+
+    printTime(*day, *hour);
+}
+
+// проверка возможности отправиться в приключение
+int canAdventure(struct Player* player, int hour)
+{
+    if (player->stamina <= 0)
+    {
+        printf("Недостаточно выносливости! Нужно отдохнуть.\n");
+        return 0;
+    }
+
+    if (hour == NIGHT_HOUR)
+    {
+        printf("Уже слишком поздно! Пора спать.\n");
+        return 0;
+    }
+
+    return 1;
+}

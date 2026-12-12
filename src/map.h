@@ -20,6 +20,8 @@
 #define CHAR_STAIRS_DOWN 'D'
 #define CHAR_ABYSS ' '
 
+#define STEP_COST 1
+
 struct Map
 {
     char** cells;
@@ -50,6 +52,6 @@ int collapseRing(struct Map* map, int ring);
 int hasStairsUp(struct Map* map);
 int handleCollapse(struct Map* map, struct Player* player, int ring);
 
-void doAdventure(struct Player* player);
+void doAdventure(struct Player* player,int* day, int* hour);
 
 #endif

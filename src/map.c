@@ -228,6 +228,29 @@ void directionToShift(char dir, int* dx, int* dy)
     case 'D': *dx = 1; break;
     }
 }
+// создаем кольцо
+int getRing(int x, int y, int height, int width)
+{
+    int ring = x;
+
+    if (y < ring)
+    {
+        ring = y;
+    }
+
+    if (width - 1 - x < ring)
+    {
+        ring = width - 1 - x;
+    }
+
+    if (height - 1 - y < ring)
+    {
+        ring = height - 1 - y;
+    }
+
+    return ring;
+}
+
 
 // превращаем кольцо пола в Бездну
 int collapseRing(struct Map* map, int ring)
@@ -292,8 +315,19 @@ int handleCollapse(struct Map* map, struct Player* player, int ring)
     return 0;
 }
 
+// отображение характеристик героя в башне
+void printHUD(struct Player* player, int day, int hour)
+{
+    printf("\nHP: %d/%d | Выносливость: %d/%d | Золото: %d\n",
+           player->hp, player->max_hp,
+           player->stamina, player->max_stamina,
+           player->gold);
+
+    printTime(day, hour);
+}
+
 // приключение в башне
-void doAdventure(struct Player* player)
+void doAdventure(struct Player* player,int* day, int* hour)
 {
     int floor = 1, moves = 0, ring = 0;
 
@@ -309,6 +343,7 @@ void doAdventure(struct Player* player)
 
     while (playing)
     {
+        printHUD(player, *day, *hour);
         printMap(map, player, moves);
 
         if (heroIsTrapped(map, player))
@@ -348,6 +383,8 @@ void doAdventure(struct Player* player)
         player->y += dy;
         moves++;
 
+        player ->stamina -= STEP_COST;
+
         if (map->cells[player->y][player->x] == CHAR_STAIRS_UP)
         {
             // удаляем старую карту и создаем новый этаж
@@ -381,27 +418,4 @@ void doAdventure(struct Player* player)
     }
 
     freeMap(map);
-}
-
-// создаем кольцо
-int getRing(int x, int y, int height, int width)
-{
-    int ring = x;
-
-    if (y < ring)
-    {
-        ring = y;
-    }
-
-    if (width - 1 - x < ring)
-    {
-        ring = width - 1 - x;
-    }
-
-    if (height - 1 - y < ring)
-    {
-        ring = height - 1 - y;
-    }
-
-    return ring;
 }

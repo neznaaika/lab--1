@@ -164,3 +164,34 @@ void doSchedule(int hour)
     printSchedule(output, hour, npc_names, npc_places, npc_busy, count);
     fclose(output);
 }
+
+// количество часов до ближайших 02:00
+int hoursUntilNight(int hour)
+{
+    if (hour <= NIGHT_HOUR)
+    {
+        return NIGHT_HOUR - hour;
+    }
+
+    return HOURS_IN_DAY - hour + NIGHT_HOUR;
+}
+
+// ожидание до наступления ночи
+void doWait(int* day, int* hour)
+{
+    int max_hours = hoursUntilNight(*hour);
+
+    if (max_hours == 0)
+    {
+        printf("Уже 02:00 ночи! Пора спать.\n");
+        return;
+    }
+
+    printf("Можно подождать не более %d ч.\n", max_hours);
+
+    int hours = readInRange("Сколько часов ждать?", 1, max_hours);
+
+    addHours(day, hour, hours);
+
+    printTime(*day, *hour);
+}

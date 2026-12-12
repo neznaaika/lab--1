@@ -15,6 +15,7 @@
 #define NPC_FIELDS 4
 #define INPUT_FILE "input.txt"
 #define OUTPUT_FILE "output.txt"
+#define NIGHT_HOUR 2
 
 int readInt();
 int readInRange(char* ask, int min, int max);
@@ -28,5 +29,8 @@ int findName(char names[][MAX_NAME_LEN], int count, char* name);
 int buildSchedule(FILE* file, int hour, char names[][MAX_NAME_LEN], char places[][MAX_NAME_LEN], int busy[]);
 void printSchedule(FILE* out, int hour, char names[][MAX_NAME_LEN], char places[][MAX_NAME_LEN], int busy[], int count);
 void doSchedule(int hour);
+
+int hoursUntilNight(int hour);
+void doWait(int* day, int* hour);
 
 #endif
