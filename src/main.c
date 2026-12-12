@@ -21,7 +21,7 @@ void printMenu(struct Player* player)
         printf("Фермер: %s\n", player->name);
     }
 
-    printf("[1] Управление временем\n");
+    printf("[1] Создать / пересоздать персонажа\n");
     printf("[2] Карточка персонажа\n");
     printf("[3] Посмотреть инвентарь\n");
     printf("[4] Положить предмет в слот\n");
@@ -31,7 +31,7 @@ void printMenu(struct Player* player)
     printf("[8] Записать состояние в дневник фермера\n");
     printf("[9] Расписание жителей деревни\n");
     printf("[10] Отправиться в приключение\n");
-    printf("[11] Создать / пересоздать персонажа\n");
+    printf("[11] Управление временем\n");
     printf("[0] Выход\n");
     printf("Ваш выбор: ");
 }
@@ -102,7 +102,7 @@ int main()
             continue;
         }
 
-        if (player == NULL && action != 11 && action != 0)
+        if (player == NULL && action != 1 && action != 0)
         {
             printf("Сначала создайте персонажа!\n");
             continue;
@@ -113,7 +113,7 @@ int main()
         {
 
             case 1:
-              doTimeMenu(player,&current_day, &current_hour);  
+              player = recreatePlayer(player);
               break;
             case 2:
               printPlayer(player, current_day, current_hour, item_names);
@@ -146,7 +146,7 @@ int main()
               }
               break;
             case 11:
-              player = recreatePlayer(player);
+              doTimeMenu(player,&current_day,&current_hour);
               break;
             case 0:
               printf("Пока-пока!\n");
