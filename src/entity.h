@@ -1,6 +1,17 @@
 #ifndef ENTITY_H
 #define ENTITY_H
 
+#define TREE_HP 10
+#define ROCK_HP 15
+
+#define TREE_ITEM_ID 1
+#define ROCK_ITEM_ID 2
+
+#define MONSTER_HP 10
+#define MONSTER_ATTACK 3
+#define MONSTER_DEFENSE 1
+#define HEAL_HP 1
+
 enum EntityType
 {
     ENT_TREE,
@@ -22,5 +33,11 @@ struct Entity
     int drop_item_id;
     int is_alive;
 };
+
+
+struct Map;
+
+int generateEntities(struct Map* map);
+void freeEntities(struct Map* map);
 
 #endif

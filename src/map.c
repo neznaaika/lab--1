@@ -3,6 +3,21 @@
 #include <ctype.h>  // toupper
 #include <string.h> // strlen
 
+struct Entity* findEntity(struct Map* map, int x, int y)
+{
+    for (int i = 0; i < map->entity_count; i++)
+    {
+        if (map->entities[i].x == x &&
+            map->entities[i].y == y &&
+            map->entities[i].is_alive)
+        {
+            return &map->entities[i];
+        }
+    }
+
+    return NULL;
+}
+
 // создаем структуру карты и двумерный массив
 struct Map* createMap(int height, int width, int floor)
 {
@@ -16,6 +31,9 @@ struct Map* createMap(int height, int width, int floor)
     map->height = height;
     map->width = width;
     map->floor = floor;
+
+    map->entities = NULL;//lab 6
+    map->entity_count = 0;// lab 6
 
     map->cells = malloc(height * sizeof(char*));
 
@@ -56,6 +74,8 @@ void freeMap(struct Map* map)
     {
         return;
     }
+
+    freeEntities(map);
 
     for (int y = 0; y < map->height; y++)
     {
@@ -136,6 +156,32 @@ struct Map* generateFloor(struct Player* player, int floor)
     // размещаем лестницы
     map->cells[player->y][player->x] = CHAR_STAIRS_DOWN;
     map->cells[up_y][up_x] = CHAR_STAIRS_UP;
+
+    for (int y = 1; y < map->height - 1; y++)
+    {
+      for (int x = 1; x < map->width - 1; x++)
+      {
+        if (map->cells[y][x] == CHAR_FLOOR)
+        {
+            int chance = rand() % 100;
+
+            if (chance < MONSTER_CHANCE)
+            {
+                map->cells[y][x] = CHAR_MONSTER;
+            }
+            else if (chance < MONSTER_CHANCE + HEAL_CHANCE)
+            {
+                map->cells[y][x] = CHAR_HEAL;
+            }
+        }
+      }
+    }
+
+    if (!generateEntities(map))
+    {
+      freeMap(map);
+      return NULL;
+    }
 
     return map;
 }

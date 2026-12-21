@@ -2,6 +2,7 @@
 #define MAP_H
 
 #include "player.h"
+#include "entity.h"
 
 #define MAP_MIN_SIZE 5
 #define MAP_MAX_SIZE 30
@@ -31,8 +32,13 @@
 #define GREED_RING_GOLD_MULTIPLIER 2
 
 #define TROLL_STONE_HP_RESTORE 1
+#define CHAR_MONSTER 'M'
+#define CHAR_HEAL 'H'
 
+#define MONSTER_CHANCE 5
+#define HEAL_CHANCE 3
 
+struct Entity* findEntity(struct Map* map, int x, int y);
 
 struct Map
 {
@@ -40,6 +46,8 @@ struct Map
     int height;
     int width;
     int floor;
+    struct Entity* entities;// массив сущностей
+    int entity_count;// их колво
 };
 
 struct Map* createMap(int height, int width, int floor);
