@@ -3,6 +3,9 @@
 #include <ctype.h>  // toupper
 #include <string.h> // strlen
 
+void pickUpHeal(struct Map* map, struct Player* player,
+                struct Entity* entity);
+
 struct Entity* findEntity(struct Map* map, int x, int y)
 {
     for (int i = 0; i < map->entity_count; i++)
@@ -239,7 +242,9 @@ int canMoveOrHit(struct Map* map, int x, int y)
     struct Entity* target = findEntity(map, x, y);
 
     return target != NULL &&
-           (target->type == ENT_TREE || target->type == ENT_ROCK);
+           (target->type == ENT_TREE || 
+            target->type == ENT_ROCK ||
+            target->type == ENT_HEAL);
 }
 
 // проверяем, заперт ли герой
@@ -489,6 +494,13 @@ void doAdventure(struct Player* player,int* day, int* hour)
             (target->type == ENT_TREE || target->type == ENT_ROCK))
         {
            hitResource(map, player, target);
+        }
+        else if (target != NULL && target->type == ENT_HEAL)
+        {
+          pickUpHeal(map, player, target);
+
+          player->x += dx;
+          player->y += dy;
         }
         else
         {

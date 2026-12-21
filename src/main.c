@@ -7,6 +7,24 @@
 #include "map.h"
 #include "utils.h"
 
+void pickUpHeal(struct Map* map, struct Player* player,
+                struct Entity* entity)
+{
+    player->hp += HEAL_AMOUNT;
+
+    if (player->hp > player->max_hp)
+    {
+        player->hp = player->max_hp;
+    }
+
+    entity->is_alive = 0;
+    entity->hp = 0;
+
+    map->cells[entity->y][entity->x] = CHAR_FLOOR;
+
+    printf("Вы подобрали аптечку!\n");
+}
+
 // выводим главное меню
 void printMenu(struct Player* player)
 {

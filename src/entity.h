@@ -11,6 +11,7 @@
 #define MONSTER_ATTACK 3
 #define MONSTER_DEFENSE 1
 #define HEAL_HP 1
+#define HEAL_AMOUNT 20
 
 enum EntityType
 {
