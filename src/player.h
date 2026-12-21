@@ -16,6 +16,10 @@
 
 #define DIARY_FILE "diary.txt"
 
+// lab 6
+#define START_ATTACK 5
+#define START_DEFENSE 2
+
 enum RelicEffect
 {
     RELIC_NONE,
@@ -37,6 +41,8 @@ struct Player
     int stamina;
     int max_stamina;
     int gold;
+    int attack;
+    int defense;
     int x;
     int y;
     int inventory[INVENTORY_SIZE];

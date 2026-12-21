@@ -27,6 +27,8 @@ struct Player* createPlayer()
     player->stamina = player->max_stamina;
 
     player->gold = START_GOLD;
+    player->attack = START_ATTACK;//lab 6
+    player->defense = START_DEFENSE;// lab 6
 
     player->relic.effect = RELIC_NONE;
 
@@ -176,6 +178,8 @@ void printPlayer(struct Player* player, int day, int hour,
     printf("Здоровье: %d/%d\n", player->hp, player->max_hp);
     printf("Выносливость: %d/%d\n", player->stamina, player->max_stamina);
     printf("Золото: %d\n", player->gold);
+    printf("Атака: %d\n", player->attack);// lab 6
+    printf("Защита: %d\n", player->defense);// lab 6
 
     printTime(day, hour);
 
