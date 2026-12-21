@@ -32,5 +32,11 @@ void doSchedule(int hour);
 
 int hoursUntilNight(int hour);
 void doWait(int* day, int* hour);
-
+struct StatusEffects
+{
+    int stunned;
+    int bleed_turns;
+    int bleed_damage;
+};
+void clearEffects(struct StatusEffects* effects);
 #endif

@@ -37,7 +37,12 @@
 
 #define MONSTER_CHANCE 5
 #define HEAL_CHANCE 3
-
+#define STUN_CHANCE 20
+#define BLEED_CHANCE 20
+#define BLEED_PERCENT 20
+#define BLEED_TURNS 3
+void applyBleeding(struct StatusEffects* effects, int damage)
+void tickBleeding(struct StatusEffects* effects, int* hp);;
 struct Entity* findEntity(struct Map* map, int x, int y);
 
 struct Map
@@ -53,7 +58,7 @@ struct Map
 int calculateDamage(int attack, int defense);
 void fightMonster(struct Map* map, struct Player* player,
                   struct Entity* monster);
-                  
+
 struct Map* createMap(int height, int width, int floor);
 
 void hitResource(struct Map* map, struct Player* player,

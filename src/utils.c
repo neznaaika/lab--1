@@ -175,6 +175,12 @@ int hoursUntilNight(int hour)
 
     return HOURS_IN_DAY - hour + NIGHT_HOUR;
 }
+void clearEffects(struct StatusEffects* effects)
+{
+    effects->stunned = 0;
+    effects->bleed_turns = 0;
+    effects->bleed_damage = 0;
+}
 
 // ожидание до наступления ночи
 void doWait(int* day, int* hour)

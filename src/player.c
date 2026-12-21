@@ -43,6 +43,7 @@ struct Player* createPlayer()
 
     player->inventory[INVENTORY_SIZE - 1] = EMPTY_SLOT;
 
+    clearEffects(&player->effects);
     return player;
 }
 
@@ -248,6 +249,7 @@ void restorePlayer(struct Player* player)
 {
     player->hp = player->max_hp;
     player->stamina = player->max_stamina;
+    clearEffects(&player->effects);
 }
 
 // сон персонажа

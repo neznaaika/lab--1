@@ -85,6 +85,7 @@ int generateEntities(struct Map* map)
 
             map->entities[i].max_hp = map->entities[i].hp;
 
+            clearEffects(&map->entities[i].effects);
             i++;
         }
     }

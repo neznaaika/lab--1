@@ -49,6 +49,7 @@ struct Player
     int y;
     int inventory[INVENTORY_SIZE];
     struct Relic relic;
+    struct StatusEffects effects;
 };
 
 struct Player* createPlayer();

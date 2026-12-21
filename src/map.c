@@ -262,21 +262,50 @@ int calculateDamage(int attack, int defense)
 void fightMonster(struct Map* map, struct Player* player,
                   struct Entity* monster)
 {
-    int damage = calculateDamage(player->attack,
+    int damage;
+
+    // Ход игрока
+    if (player->effects.stunned)
+    {
+        printf("Вы оглушены! Пропуск удара.\n");
+        player->effects.stunned = 0;
+    }
+    else
+    {
+        damage = calculateDamage(player->attack,
                                  monster->defense);
 
-    monster->hp -= damage;
+        monster->hp -= damage;
 
-    printf("Вы нанесли монстру %d урона!\n", damage);
+        printf("Вы нанесли монстру %d урона!\n", damage);
 
-    if (monster->hp <= 0)
+        if (monster->hp <= 0)
+        {
+            monster->hp = 0;
+            monster->is_alive = 0;
+
+            map->cells[monster->y][monster->x] = CHAR_FLOOR;
+
+            printf("Монстр побежден!\n");
+            return;
+        }
+
+        applyBleeding(&monster->effects, damage);
+        if (rand() % 100 < STUN_CHANCE)
+        {
+            monster->effects.stunned = 1;
+        }
+        if (player->hp > 0)
+        {
+          applyBleeding(&player->effects, damage);
+        }
+    }
+
+    // Ход монстра
+    if (monster->effects.stunned)
     {
-        monster->hp = 0;
-        monster->is_alive = 0;
-
-        map->cells[monster->y][monster->x] = CHAR_FLOOR;
-
-        printf("Монстр побежден!\n");
+        printf("Монстр оглушен! Пропуск удара.\n");
+        monster->effects.stunned = 0;
         return;
     }
 
@@ -291,8 +320,51 @@ void fightMonster(struct Map* map, struct Player* player,
     }
 
     printf("Монстр нанес вам %d урона!\n", damage);
-}
 
+    if (player->hp > 0 && rand() % 100 < STUN_CHANCE)
+    {
+        player->effects.stunned = 1;
+        printf("Вы оглушены!\n");
+    }
+}
+void applyBleeding(struct StatusEffects* effects, int damage)
+{
+    if (effects->bleed_turns == 0 &&
+        rand() % 100 < BLEED_CHANCE)
+    {
+        effects->bleed_turns = BLEED_TURNS;
+        effects->bleed_damage = damage * BLEED_PERCENT / 100;
+
+        if (effects->bleed_damage < 1)
+        {
+            effects->bleed_damage = 1;
+        }
+
+        printf("Наложено кровотечение!\n");
+    }
+}
+void tickBleeding(struct StatusEffects* effects, int* hp)
+{
+    if (effects->bleed_turns > 0)
+    {
+        *hp -= effects->bleed_damage;
+
+        if (*hp < 0)
+        {
+            *hp = 0;
+        }
+
+        effects->bleed_turns--;
+
+        printf("Урон от кровотечения: %d\n",
+               effects->bleed_damage);
+
+        if (effects->bleed_turns == 0)
+        {
+            effects->bleed_damage = 0;
+        }
+    }
+}
 // проверяем, заперт ли герой
 int heroIsTrapped(struct Map* map, struct Player* player)
 {
@@ -533,6 +605,20 @@ void doAdventure(struct Player* player,int* day, int* hour)
         int dx, dy;
         directionToShift(dir, &dx, &dy);
         
+        if (!canMoveOrHit(map, player->x + dx, player->y + dy))
+        {
+            printf("Туда не пройти!\n");
+            continue;
+        }
+
+        processBleeding(map, player);
+
+        if (player->hp <= 0)
+        {
+            printf("Вы погибли от кровотечения!\n");
+            break;
+        }
+
         struct Entity* target = findEntity(map,
          player->x + dx, player->y + dy);
 

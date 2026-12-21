@@ -33,6 +33,7 @@ struct Entity
     int defense;
     int drop_item_id;
     int is_alive;
+    struct StatusEffects effects;
 };
 
 
