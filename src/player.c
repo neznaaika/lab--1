@@ -267,6 +267,11 @@ void doSleep(struct Player* player, int* day, int* hour)
 // проверка возможности отправиться в приключение
 int canAdventure(struct Player* player, int hour)
 {
+    if (player->hp <= 0)
+    {
+     printf("Сначала восстановите здоровье!\n");
+     return 0;
+    }
     if (player->stamina <= 0)
     {
         printf("Недостаточно выносливости! Нужно отдохнуть.\n");

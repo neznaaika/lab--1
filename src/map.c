@@ -244,7 +244,53 @@ int canMoveOrHit(struct Map* map, int x, int y)
     return target != NULL &&
            (target->type == ENT_TREE || 
             target->type == ENT_ROCK ||
-            target->type == ENT_HEAL);
+            target->type == ENT_HEAL ||
+            target->type == ENT_MONSTER);
+}
+
+int calculateDamage(int attack, int defense)
+{
+    int damage = attack - defense;
+
+    if (damage < 1)
+    {
+        damage = 1;
+    }
+
+    return damage;
+}
+void fightMonster(struct Map* map, struct Player* player,
+                  struct Entity* monster)
+{
+    int damage = calculateDamage(player->attack,
+                                 monster->defense);
+
+    monster->hp -= damage;
+
+    printf("Вы нанесли монстру %d урона!\n", damage);
+
+    if (monster->hp <= 0)
+    {
+        monster->hp = 0;
+        monster->is_alive = 0;
+
+        map->cells[monster->y][monster->x] = CHAR_FLOOR;
+
+        printf("Монстр побежден!\n");
+        return;
+    }
+
+    damage = calculateDamage(monster->attack,
+                             player->defense);
+
+    player->hp -= damage;
+
+    if (player->hp < 0)
+    {
+        player->hp = 0;
+    }
+
+    printf("Монстр нанес вам %d урона!\n", damage);
 }
 
 // проверяем, заперт ли герой
@@ -501,6 +547,16 @@ void doAdventure(struct Player* player,int* day, int* hour)
 
           player->x += dx;
           player->y += dy;
+        }
+        else if (target != NULL && target->type == ENT_MONSTER)
+        {
+          fightMonster(map, player, target);
+
+          if (player->hp <= 0)
+          {
+           printf("Вы проиграли бой!\n");
+           break;
+          }
         }
         else
         {

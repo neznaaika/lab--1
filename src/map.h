@@ -50,6 +50,10 @@ struct Map
     int entity_count;// их колво
 };
 
+int calculateDamage(int attack, int defense);
+void fightMonster(struct Map* map, struct Player* player,
+                  struct Entity* monster);
+                  
 struct Map* createMap(int height, int width, int floor);
 
 void hitResource(struct Map* map, struct Player* player,
