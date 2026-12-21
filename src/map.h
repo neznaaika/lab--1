@@ -52,6 +52,9 @@ struct Map
 
 struct Map* createMap(int height, int width, int floor);
 
+void hitResource(struct Map* map, struct Player* player,
+                 struct Entity* entity);
+
 void freeMap(struct Map* map);
 
 int randomInRange(int min, int max);

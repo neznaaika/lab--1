@@ -229,6 +229,18 @@ int canMoveTo(struct Map* map, int x, int y)
 
     return isWalkable(map->cells[y][x]);
 }
+int canMoveOrHit(struct Map* map, int x, int y)
+{
+    if (canMoveTo(map, x, y))
+    {
+        return 1;
+    }
+
+    struct Entity* target = findEntity(map, x, y);
+
+    return target != NULL &&
+           (target->type == ENT_TREE || target->type == ENT_ROCK);
+}
 
 // проверяем, заперт ли герой
 int heroIsTrapped(struct Map* map, struct Player* player)
@@ -238,10 +250,10 @@ int heroIsTrapped(struct Map* map, struct Player* player)
         return 0;
     }
 
-    return !canMoveTo(map, player->x, player->y - 1)
-        && !canMoveTo(map, player->x, player->y + 1)
-        && !canMoveTo(map, player->x - 1, player->y)
-        && !canMoveTo(map, player->x + 1, player->y);
+    return !canMoveOrHit(map, player->x, player->y - 1)
+        && !canMoveOrHit(map, player->x, player->y + 1)
+        && !canMoveOrHit(map, player->x - 1, player->y)
+        && !canMoveOrHit(map, player->x + 1, player->y);
 }
 // читаем ход игрока
 char readDirection()
@@ -310,6 +322,12 @@ int collapseRing(struct Map* map, int ring)
             if (getRing(x, y, map->height, map->width) == ring
                 && map->cells[y][x] != CHAR_STAIRS_DOWN)
             {
+                struct Entity* target = findEntity(map, x, y);
+
+                if (target != NULL)
+                {
+                 target->is_alive = 0;
+                }
                 map->cells[y][x] = CHAR_ABYSS;
                 count++;
             }
@@ -389,7 +407,34 @@ int emergencyEvacuation(struct Player* player, int hour)
 
     return 0;
 }
+void hitResource(struct Map* map, struct Player* player,
+                 struct Entity* entity)
+{
+    entity->hp -= player->attack;
 
+    printf("Нанесено урона: %d\n", player->attack);
+
+    if (entity->hp <= 0)
+    {
+        entity->hp = 0;
+        entity->is_alive = 0;
+
+        map->cells[entity->y][entity->x] = CHAR_FLOOR;
+
+        if (addItem(player, entity->drop_item_id))
+        {
+            printf("Ресурс добавлен в инвентарь!\n");
+        }
+        else
+        {
+            printf("Инвентарь заполнен! Ресурс потерян.\n");
+        }
+    }
+    else
+    {
+        printf("Осталось здоровья: %d\n", entity->hp);
+    }
+}
 // приключение в башне
 void doAdventure(struct Player* player,int* day, int* hour)
 {
@@ -436,15 +481,25 @@ void doAdventure(struct Player* player,int* day, int* hour)
 
         int dx, dy;
         directionToShift(dir, &dx, &dy);
+        
+        struct Entity* target = findEntity(map,
+         player->x + dx, player->y + dy);
 
-        if (!canMoveTo(map, player->x + dx, player->y + dy))
+        if (target != NULL &&
+            (target->type == ENT_TREE || target->type == ENT_ROCK))
         {
-            printf("Туда не пройти!\n");
-            continue;
+           hitResource(map, player, target);
         }
-
-        player->x += dx;
-        player->y += dy;
+        else
+        {
+          if (!canMoveTo(map, player->x + dx, player->y + dy))
+           {
+             printf("Туда не пройти!\n");
+             continue;
+           }
+           player->x += dx;
+           player->y += dy;
+        }
         moves++;
 
         if (player->relic.effect == RELIC_GREED_RING)
@@ -571,3 +626,5 @@ void doAdventure(struct Player* player,int* day, int* hour)
 
     freeMap(map);
 }
+
+

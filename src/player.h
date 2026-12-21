@@ -20,6 +20,8 @@
 #define START_ATTACK 5
 #define START_DEFENSE 2
 
+int addItem(struct Player* player, int item_id);
+
 enum RelicEffect
 {
     RELIC_NONE,

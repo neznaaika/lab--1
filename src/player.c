@@ -308,3 +308,17 @@ enum RelicEffect generateRelicEffect(void)
 
     return RELIC_NONE;
 }
+
+int addItem(struct Player* player, int item_id)
+{
+    for (int i = 0; i < INVENTORY_SIZE; i++)
+    {
+        if (player->inventory[i] == EMPTY_SLOT)
+        {
+            player->inventory[i] = item_id;
+            return 1;
+        }
+    }
+
+    return 0;
+}
