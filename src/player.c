@@ -181,6 +181,7 @@ void printPlayer(struct Player* player, int day, int hour,
     printf("Золото: %d\n", player->gold);
     printf("Атака: %d\n", player->attack);// lab 6
     printf("Защита: %d\n", player->defense);// lab 6
+    printEffects(stdout, &player->effects);
 
     printTime(day, hour);
 
@@ -193,14 +194,33 @@ void printDiary(FILE* out, struct Player* player, int day,
 {
     fprintf(out, "Фермер: %s, День %d, %02d:00\n",
             player->name, day, hour);
+    fprintf(out, "Здоровье: %d/%d\n",
+            player->hp, player->max_hp);
 
+    fprintf(out, "Атака: %d\n", player->attack);
+    fprintf(out, "Защита: %d\n", player->defense);
+
+    printEffects(out, &player->effects);
     for (int i = 0; i < INVENTORY_SIZE; i++)
     {
         fprintf(out, " Слот %d: %s\n",
                 i, names[player->inventory[i]]);
     }
 }
+void logEvent(const char* message)
+{
+    FILE* file = fopen(DIARY_FILE, "a");
 
+    if (file == NULL)
+    {
+        printf("Ошибка открытия дневника!\n");
+        return;
+    }
+
+    fprintf(file, "[Событие] %s\n", message);
+
+    fclose(file);
+}
 void doDiary(struct Player* player, int day, int hour,
              char names[][MAX_NAME_LEN])
 {

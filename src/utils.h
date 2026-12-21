@@ -39,4 +39,5 @@ struct StatusEffects
     int bleed_damage;
 };
 void clearEffects(struct StatusEffects* effects);
+void printEffects(FILE* out, struct StatusEffects* effects);
 #endif

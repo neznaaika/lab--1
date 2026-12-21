@@ -33,7 +33,7 @@
 
 #define TROLL_STONE_HP_RESTORE 1
 #define CHAR_MONSTER 'M'
-#define CHAR_HEAL 'H'
+#define CHAR_HEAL '+'
 
 #define MONSTER_CHANCE 5
 #define HEAL_CHANCE 3
@@ -41,8 +41,11 @@
 #define BLEED_CHANCE 20
 #define BLEED_PERCENT 20
 #define BLEED_TURNS 3
-void applyBleeding(struct StatusEffects* effects, int damage)
-void tickBleeding(struct StatusEffects* effects, int* hp);;
+#define MONSTER_GOLD_PER_FLOOR 10
+#define TROPHY_CHANCE 20
+#define MONSTER_TROPHY_ID 1
+void applyBleeding(struct StatusEffects* effects, int damage);
+void tickBleeding(struct StatusEffects* effects, int* hp);
 struct Entity* findEntity(struct Map* map, int x, int y);
 
 struct Map
@@ -53,6 +56,7 @@ struct Map
     int floor;
     struct Entity* entities;// массив сущностей
     int entity_count;// их колво
+    char last_event[256];
 };
 
 int calculateDamage(int attack, int defense);
@@ -62,7 +66,8 @@ void fightMonster(struct Map* map, struct Player* player,
 struct Map* createMap(int height, int width, int floor);
 
 void hitResource(struct Map* map, struct Player* player,
-                 struct Entity* entity);
+                 struct Entity* entity,
+                 char names[][MAX_NAME_LEN]);
 
 void freeMap(struct Map* map);
 
@@ -84,6 +89,10 @@ int collapseRing(struct Map* map, int ring);
 int hasStairsUp(struct Map* map);
 int handleCollapse(struct Map* map, struct Player* player, int ring);
 
-void doAdventure(struct Player* player,int* day, int* hour);
-int emergencyEvacuation(struct Player* player, int hour);
+void doAdventure(struct Player* player, int* day, int* hour,
+                 char names[][MAX_NAME_LEN]);
+int emergencyEvacuation(struct Player* player, int* day, int* hour);
+void processBleeding(struct Map* map, struct Player* player);
+void pickUpHeal(struct Map* map, struct Player* player,
+                struct Entity* entity);
 #endif

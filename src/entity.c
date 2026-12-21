@@ -43,8 +43,12 @@ int generateEntities(struct Map* map)
         for (int x = 0; x < map->width; x++)
         {
             char cell = map->cells[y][x];
+            int multiplier = 1 + (map->floor - 1) * FLOOR_GROWTH;
 
-            if (cell != CHAR_TREE && cell != CHAR_ROCK)
+            if (cell != CHAR_TREE &&
+                cell != CHAR_ROCK &&
+                cell != CHAR_MONSTER &&
+                cell != CHAR_HEAL)
             {
                 continue;
             }
@@ -59,21 +63,21 @@ int generateEntities(struct Map* map)
             if (cell == CHAR_TREE)
             {
                 map->entities[i].type = ENT_TREE;
-                map->entities[i].hp = TREE_HP;
+                map->entities[i].hp = TREE_HP * multiplier;
                 map->entities[i].drop_item_id = TREE_ITEM_ID;
             }
             else if (cell == CHAR_ROCK)
             {
                 map->entities[i].type = ENT_ROCK;
-                map->entities[i].hp = ROCK_HP;
+                map->entities[i].hp = ROCK_HP * multiplier;
                 map->entities[i].drop_item_id = ROCK_ITEM_ID;
             }
             else if (cell == CHAR_MONSTER)
             {
                map->entities[i].type = ENT_MONSTER;
-               map->entities[i].hp = MONSTER_HP + (map->floor - 1);
-               map->entities[i].attack = MONSTER_ATTACK + (map->floor - 1);
-               map->entities[i].defense = MONSTER_DEFENSE + (map->floor - 1);
+               map->entities[i].hp = MONSTER_HP * multiplier;
+               map->entities[i].attack = MONSTER_ATTACK * multiplier;
+               map->entities[i].defense = MONSTER_DEFENSE * multiplier;
                map->entities[i].drop_item_id = EMPTY_SLOT;
             }
             else if (cell == CHAR_HEAL)
@@ -84,7 +88,6 @@ int generateEntities(struct Map* map)
             }
 
             map->entities[i].max_hp = map->entities[i].hp;
-
             clearEffects(&map->entities[i].effects);
             i++;
         }

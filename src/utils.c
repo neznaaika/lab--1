@@ -181,7 +181,30 @@ void clearEffects(struct StatusEffects* effects)
     effects->bleed_turns = 0;
     effects->bleed_damage = 0;
 }
+void printEffects(FILE* out, struct StatusEffects* effects)
+{
+    fprintf(out, "Активные эффекты: ");
 
+    if (effects->stunned == 0 &&
+        effects->bleed_turns == 0)
+    {
+        fprintf(out, "Нет");
+    }
+
+    if (effects->stunned)
+    {
+        fprintf(out, "Оглушение ");
+    }
+
+    if (effects->bleed_turns > 0)
+    {
+        fprintf(out, "Кровотечение (%d хода, %d урона)",
+                effects->bleed_turns,
+                effects->bleed_damage);
+    }
+
+    fprintf(out, "\n");
+}
 // ожидание до наступления ночи
 void doWait(int* day, int* hour)
 {

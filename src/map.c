@@ -4,8 +4,23 @@
 #include <string.h> // strlen
 
 void pickUpHeal(struct Map* map, struct Player* player,
-                struct Entity* entity);
+                struct Entity* entity)
+{
+    player->hp += HEAL_AMOUNT;
 
+    if (player->hp > player->max_hp)
+    {
+        player->hp = player->max_hp;
+    }
+
+    entity->is_alive = 0;
+    entity->hp = 0;
+
+    map->cells[entity->y][entity->x] = CHAR_FLOOR;
+
+    printf("Вы подобрали аптечку!\n");
+    logEvent("Подобрана аптечка");
+}
 struct Entity* findEntity(struct Map* map, int x, int y)
 {
     for (int i = 0; i < map->entity_count; i++)
@@ -34,6 +49,7 @@ struct Map* createMap(int height, int width, int floor)
     map->height = height;
     map->width = width;
     map->floor = floor;
+    strcpy(map->last_event, "Начало этажа");
 
     map->entities = NULL;//lab 6
     map->entity_count = 0;// lab 6
@@ -250,7 +266,7 @@ int canMoveOrHit(struct Map* map, int x, int y)
 
 int calculateDamage(int attack, int defense)
 {
-    int damage = attack - defense;
+    int damage = attack - defense / 2;
 
     if (damage < 1)
     {
@@ -258,6 +274,29 @@ int calculateDamage(int attack, int defense)
     }
 
     return damage;
+}
+void rewardMonster(struct Map* map, struct Player* player)
+{
+    int gold = MONSTER_GOLD_PER_FLOOR * map->floor;
+
+    player->gold += gold;
+    player->monsters_defeated++;
+
+    printf("Вы получили %d золота!\n", gold);
+
+    if (rand() % 100 < TROPHY_CHANCE)
+    {
+        if (addItem(player, MONSTER_TROPHY_ID))
+        {
+            printf("Вы получили трофей: дерево!\n");
+        }
+        else
+        {
+            printf("Рюкзак полон! Трофей потерян.\n");
+        }
+    }
+
+    logEvent("Побежден монстр");
 }
 void fightMonster(struct Map* map, struct Player* player,
                   struct Entity* monster)
@@ -287,18 +326,16 @@ void fightMonster(struct Map* map, struct Player* player,
             map->cells[monster->y][monster->x] = CHAR_FLOOR;
 
             printf("Монстр побежден!\n");
+            rewardMonster(map, player);
             return;
         }
 
-        applyBleeding(&monster->effects, damage);
+        applyBleeding(&monster->effects, player->attack);
         if (rand() % 100 < STUN_CHANCE)
         {
             monster->effects.stunned = 1;
         }
-        if (player->hp > 0)
-        {
-          applyBleeding(&player->effects, damage);
-        }
+    
     }
 
     // Ход монстра
@@ -320,7 +357,10 @@ void fightMonster(struct Map* map, struct Player* player,
     }
 
     printf("Монстр нанес вам %d урона!\n", damage);
-
+    if (player->hp > 0)
+        {
+         applyBleeding(&player->effects, monster->attack);
+        }
     if (player->hp > 0 && rand() % 100 < STUN_CHANCE)
     {
         player->effects.stunned = 1;
@@ -505,25 +545,30 @@ int handleCollapse(struct Map* map, struct Player* player, int ring)
 // отображение характеристик героя в башне
 void printHUD(struct Player* player, int day, int hour)
 {
+    printEffects(stdout, &player->effects);
     printf("\nHP: %d/%d | Выносливость: %d/%d | Золото: %d\n",
            player->hp, player->max_hp,
            player->stamina, player->max_stamina,
            player->gold);
 
     printTime(day, hour);
+    
 }
 
 // проверка обморока и экстренная эвакуация
-int emergencyEvacuation(struct Player* player, int hour)
+int emergencyEvacuation(struct Player* player, int* day, int* hour)
 {
-    if (player->stamina <= 0 || hour == NIGHT_HOUR)
+    if (player->hp <= 0 ||
+        player->stamina <= 0 ||
+        *hour == NIGHT_HOUR)
     {
-        player->stamina = 0;
         player->gold /= 2;
 
         printf("\nВы потеряли сознание!\n");
-        printf("Спасательная служба доставила вас домой.\n");
+        printf("Спасатели доставили вас домой.\n");
         printf("Половина золота потеряна.\n");
+
+        doSleep(player, day, hour);
 
         return 1;
     }
@@ -531,7 +576,8 @@ int emergencyEvacuation(struct Player* player, int hour)
     return 0;
 }
 void hitResource(struct Map* map, struct Player* player,
-                 struct Entity* entity)
+                 struct Entity* entity,
+                 char names[][MAX_NAME_LEN])
 {
     entity->hp -= player->attack;
 
@@ -546,7 +592,16 @@ void hitResource(struct Map* map, struct Player* player,
 
         if (addItem(player, entity->drop_item_id))
         {
-            printf("Ресурс добавлен в инвентарь!\n");
+            player->resources_collected++;
+            printf("Вы получили: %s!\n", names[entity->drop_item_id]);
+            if (entity->type == ENT_TREE)
+            {
+                logEvent("Добыта древесина");
+            }
+            else
+            {
+                logEvent("Добыт камень");
+            }
         }
         else
         {
@@ -557,12 +612,44 @@ void hitResource(struct Map* map, struct Player* player,
     {
         printf("Осталось здоровья: %d\n", entity->hp);
     }
+    
+}
+void processBleeding(struct Map* map, struct Player* player)
+{
+    tickBleeding(&player->effects, &player->hp);
+
+    for (int i = 0; i < map->entity_count; i++)
+    {
+        if (map->entities[i].is_alive &&
+            map->entities[i].type == ENT_MONSTER)
+        {
+            tickBleeding(&map->entities[i].effects,
+                         &map->entities[i].hp);
+
+            if (map->entities[i].hp <= 0)
+            {
+                map->entities[i].is_alive = 0;
+
+                int x = map->entities[i].x;
+                int y = map->entities[i].y;
+
+                map->cells[y][x] = CHAR_FLOOR;
+
+                printf("Монстр погиб от кровотечения!\n");
+                logEvent("Монстр погиб от кровотечения");
+                rewardMonster(map, player);
+            }
+        }
+    }
 }
 // приключение в башне
-void doAdventure(struct Player* player,int* day, int* hour)
+void doAdventure(struct Player* player, int* day, int* hour,
+                 char names[][MAX_NAME_LEN])
 {
     int floor = 1, moves = 0, ring = 0;
-
+    player->resources_collected = 0;
+    player->monsters_defeated = 0;
+    int report_day = *day;
     struct Map* map = generateFloor(player, floor);
 
     if (map == NULL)
@@ -575,8 +662,10 @@ void doAdventure(struct Player* player,int* day, int* hour)
 
     while (playing)
     {
-        printHUD(player, *day, *hour);
+        report_day = *day;
         printMap(map, player, moves);
+        printHUD(player, *day, *hour);
+        printf("Последнее событие: %s\n", map->last_event);
 
         if (heroIsTrapped(map, player))
         {
@@ -611,38 +700,77 @@ void doAdventure(struct Player* player,int* day, int* hour)
             continue;
         }
 
-        processBleeding(map, player);
-
-        if (player->hp <= 0)
-        {
-            printf("Вы погибли от кровотечения!\n");
-            break;
-        }
 
         struct Entity* target = findEntity(map,
-         player->x + dx, player->y + dy);
+        player->x + dx, player->y + dy);
+        int interaction = (target != NULL);
+        if (target == NULL || target->type == ENT_HEAL)
+        {
+           processBleeding(map, player);
 
+           if (player->hp <= 0)
+           {
+            printf("Вы потеряли сознание от кровотечения!\n");
+            emergencyEvacuation(player, day, hour);
+            break;
+           }
+        }
         if (target != NULL &&
             (target->type == ENT_TREE || target->type == ENT_ROCK))
         {
-           hitResource(map, player, target);
+           int collected_before = player->resources_collected;
+
+            hitResource(map, player, target, names);
+
+            if (!target->is_alive)
+            {
+                if (player->resources_collected > collected_before)
+                {
+                    snprintf(map->last_event, sizeof(map->last_event),
+                            "Добыто: %s", names[target->drop_item_id]);
+                }
+                else
+                {
+                    snprintf(map->last_event, sizeof(map->last_event),
+                            "Рюкзак полон! Ресурс потерян");
+                }
+            }
+            else
+            {
+                snprintf(map->last_event, sizeof(map->last_event),
+                        "Урон ресурсу: %d. Осталось прочности: %d",
+                        player->attack, target->hp);
+            }
         }
         else if (target != NULL && target->type == ENT_HEAL)
         {
-          pickUpHeal(map, player, target);
+          int hp_before = player->hp;
 
-          player->x += dx;
-          player->y += dy;
+            pickUpHeal(map, player, target);
+
+            snprintf(map->last_event, sizeof(map->last_event),
+                    "Аптечка восстановила %d HP",
+                    player->hp - hp_before);
+           player->x += dx;
+           player->y += dy;
         }
         else if (target != NULL && target->type == ENT_MONSTER)
         {
-          fightMonster(map, player, target);
+          int player_hp_before = player->hp;
+            int monster_hp_before = target->hp;
 
-          if (player->hp <= 0)
-          {
-           printf("Вы проиграли бой!\n");
-           break;
-          }
+            fightMonster(map, player, target);
+
+            snprintf(map->last_event, sizeof(map->last_event),
+                    "Монстру нанесено %d урона. Потеряно HP: %d",
+                    monster_hp_before - target->hp,
+                    player_hp_before - player->hp);
+
+        if (player->hp <= 0)
+        {
+            emergencyEvacuation(player, day, hour);
+            break;
+        }
         }
         else
         {
@@ -655,14 +783,19 @@ void doAdventure(struct Player* player,int* day, int* hour)
            player->y += dy;
         }
         moves++;
+        
 
-        if (player->relic.effect == RELIC_GREED_RING)
+        if (interaction)
+        {
+            player->stamina -= 2;
+        }
+        else if (player->relic.effect == RELIC_GREED_RING)
         {
             player->stamina -= GREED_RING_STEP_COST;
         }
         else
         {
-            player ->stamina -= STEP_COST;
+            player->stamina -= STEP_COST;
         }
 
         if (player->relic.effect == RELIC_TROLL_STONE)
@@ -673,7 +806,7 @@ void doAdventure(struct Player* player,int* day, int* hour)
             }
         }
 
-        if(emergencyEvacuation(player,*hour))
+        if(emergencyEvacuation(player,day,hour))
         {
             playing = 0;
             break;
@@ -691,8 +824,8 @@ void doAdventure(struct Player* player,int* day, int* hour)
                 player ->stamina -= FLOOR_COST;
             }
         addHours(day,hour,FLOOR_HOURS);
-            
-            if (emergencyEvacuation(player, *hour))
+        report_day = *day;
+            if (emergencyEvacuation(player, day, hour))
             {
                 playing = 0;
                 break;
@@ -779,6 +912,24 @@ void doAdventure(struct Player* player,int* day, int* hour)
     }
 
     freeMap(map);
+    FILE* diary = fopen(DIARY_FILE, "a");
+
+    if (diary != NULL)
+    {
+        fprintf(diary,
+                "Поход завершён: день %d, этаж %d, "
+                "добыто ресурсов: %d, побеждено монстров: %d\n",
+                report_day,
+                floor,
+                player->resources_collected,
+                player->monsters_defeated);
+
+        fclose(diary);
+    }
+    else
+    {
+        printf("Не удалось записать отчёт в дневник!\n");
+    }
 }
 
 

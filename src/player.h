@@ -20,7 +20,7 @@
 #define START_ATTACK 5
 #define START_DEFENSE 2
 
-int addItem(struct Player* player, int item_id);
+
 
 enum RelicEffect
 {
@@ -50,11 +50,13 @@ struct Player
     int inventory[INVENTORY_SIZE];
     struct Relic relic;
     struct StatusEffects effects;
+    int resources_collected;
+int monsters_defeated;
 };
-
+int addItem(struct Player* player, int item_id);
 struct Player* createPlayer();
 void freePlayer(struct Player* player);
-
+void logEvent(const char* message);
 void fillDefaultNames(char names[][MAX_NAME_LEN]);
 int loadItemNames(char names[][MAX_NAME_LEN]);
 

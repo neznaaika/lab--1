@@ -1,3 +1,4 @@
+#include "utils.h"
 #ifndef ENTITY_H
 #define ENTITY_H
 
@@ -12,6 +13,7 @@
 #define MONSTER_DEFENSE 1
 #define HEAL_HP 1
 #define HEAL_AMOUNT 20
+#define FLOOR_GROWTH 1
 
 enum EntityType
 {
