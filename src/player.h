@@ -2,6 +2,7 @@
 #define PLAYER_H
 
 #include "utils.h"
+#include <time.h>
 
 #define INVENTORY_SIZE 10
 #define EMPTY_SLOT 0
@@ -35,6 +36,19 @@ struct Relic
     enum RelicEffect effect;
 };
 
+struct Stats
+{
+    int steps;              // шаги в походах
+    int resources;          // добытые ресурсы
+    int heals;              // собранные аптечки
+    int monsters;           // побеждённые монстры
+    int max_floor;          // максимальный достигнутый этаж
+    int max_damage_dealt;   // максимальный нанесённый урон
+    int max_damage_taken;   // максимальный полученный урон
+    double best_floor_time; // лучшее время прохождения этажа
+    double total_time;      // общее время игры
+};
+
 struct Player
 {
     char name[MAX_NAME_LEN];
@@ -49,9 +63,11 @@ struct Player
     int y;
     int inventory[INVENTORY_SIZE];
     struct Relic relic;
+    struct Stats stats;
+    time_t session_start;
     struct StatusEffects effects;
     int resources_collected;
-int monsters_defeated;
+    int monsters_defeated;
 };
 int addItem(struct Player* player, int item_id);
 struct Player* createPlayer();
@@ -66,6 +82,7 @@ void doThrowItem(struct Player* player);
 void reverseInventory(int inv[], int len);
 void doReverse(struct Player* player, char names[][MAX_NAME_LEN]);
 void doSearchItem(struct Player* player, char names[][MAX_NAME_LEN]);
+void printStats(struct Player* player);
 
 void printPlayer(struct Player* player, int day, int hour,
                  char names[][MAX_NAME_LEN]);

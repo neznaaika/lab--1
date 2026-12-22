@@ -44,6 +44,11 @@
 #define MONSTER_GOLD_PER_FLOOR 10
 #define TROPHY_CHANCE 20
 #define MONSTER_TROPHY_ID 1
+
+#define LOGS_DIR "logs"
+#define LOG_PATH_LEN 256
+#define LOG_NAME_LEN 64
+
 void applyBleeding(struct StatusEffects* effects, int damage);
 void tickBleeding(struct StatusEffects* effects, int* hp);
 struct Entity* findEntity(struct Map* map, int x, int y);

@@ -2,10 +2,17 @@
 #include <stdlib.h> // malloc, free, rand
 #include <ctype.h>  // toupper
 #include <string.h> // strlen
+#include <time.h>
+
+#include <direct.h>  // _mkdir
+#include <stdio.h>
+#include <time.h>
 
 void pickUpHeal(struct Map* map, struct Player* player,
                 struct Entity* entity)
 {
+        player->stats.heals++;
+    
     player->hp += HEAL_AMOUNT;
 
     if (player->hp > player->max_hp)
@@ -281,6 +288,7 @@ void rewardMonster(struct Map* map, struct Player* player)
 
     player->gold += gold;
     player->monsters_defeated++;
+    player->stats.monsters++;
 
     printf("Вы получили %d золота!\n", gold);
 
@@ -315,6 +323,10 @@ void fightMonster(struct Map* map, struct Player* player,
                                  monster->defense);
 
         monster->hp -= damage;
+        if (damage > player->stats.max_damage_dealt)
+        {
+            player->stats.max_damage_dealt = damage;
+        }
 
         printf("Вы нанесли монстру %d урона!\n", damage);
 
@@ -350,6 +362,10 @@ void fightMonster(struct Map* map, struct Player* player,
                              player->defense);
 
     player->hp -= damage;
+    if (damage > player->stats.max_damage_taken)
+    {
+        player->stats.max_damage_taken = damage;
+    }
 
     if (player->hp < 0)
     {
@@ -580,6 +596,10 @@ void hitResource(struct Map* map, struct Player* player,
                  char names[][MAX_NAME_LEN])
 {
     entity->hp -= player->attack;
+    if (player->attack > player->stats.max_damage_dealt)
+    {
+        player->stats.max_damage_dealt = player->attack;
+    }
 
     printf("Нанесено урона: %d\n", player->attack);
 
@@ -593,6 +613,7 @@ void hitResource(struct Map* map, struct Player* player,
         if (addItem(player, entity->drop_item_id))
         {
             player->resources_collected++;
+            player->stats.resources++;
             printf("Вы получили: %s!\n", names[entity->drop_item_id]);
             if (entity->type == ENT_TREE)
             {
@@ -642,6 +663,98 @@ void processBleeding(struct Map* map, struct Player* player)
         }
     }
 }
+
+FILE* openFloorLog(struct Player* player, int floor,
+                   time_t floor_start)
+{
+    _mkdir(LOGS_DIR);
+
+    struct tm* start = localtime(&floor_start);
+
+    if (start == NULL)
+    {
+        printf("Не удалось определить время для журнала!\n");
+        return NULL;
+    }
+
+    char safe_name[LOG_NAME_LEN];
+    int i = 0;
+
+    while (player->name[i] != '\0' && i < LOG_NAME_LEN - 1)
+    {
+        unsigned char c = (unsigned char)player->name[i];
+
+        if (c == '\\' || c == '/' || c == ':' || c == '*' ||
+            c == '?' || c == '"' || c == '<' || c == '>' ||
+            c == '|' || c < 32)
+        {
+            safe_name[i] = '_';
+        }
+        else
+        {
+            safe_name[i] = player->name[i];
+        }
+
+        i++;
+    }
+
+    safe_name[i] = '\0';
+
+    char path[LOG_PATH_LEN];
+    int number = 1;
+    FILE* file = NULL;
+
+    do
+    {
+        snprintf(path, sizeof(path),
+                 "%s/%04d-%02d-%02d_%02d-%02d-%02d_%s_Этаж%d_%d.txt",
+                 LOGS_DIR,
+                 start->tm_year + 1900,
+                 start->tm_mon + 1,
+                 start->tm_mday,
+                 start->tm_hour,
+                 start->tm_min,
+                 start->tm_sec,
+                 safe_name,
+                 floor,
+                 number);
+
+        file = fopen(path, "r");
+
+        if (file != NULL)
+        {
+            fclose(file);
+            number++;
+        }
+    } while (file != NULL);
+
+    file = fopen(path, "w");
+
+    if (file == NULL)
+    {
+        printf("Не удалось создать журнал этажа!\n");
+        return NULL;
+    }
+
+    return file;
+}
+
+void writeFloorLog(FILE* file, time_t floor_start,
+                   const char* message)
+{
+    if (file == NULL)
+    {
+        return;
+    }
+
+    int seconds = (int)difftime(time(NULL), floor_start);
+
+    fprintf(file, "%02d:%02d %s\n",
+            seconds / 60, seconds % 60, message);
+
+    fflush(file);
+}
+
 // приключение в башне
 void doAdventure(struct Player* player, int* day, int* hour,
                  char names[][MAX_NAME_LEN])
@@ -657,6 +770,22 @@ void doAdventure(struct Player* player, int* day, int* hour,
         printf("Ошибка: не хватило памяти для карты!\n");
         return;
     }
+
+    if (floor > player->stats.max_floor)
+    {
+        player->stats.max_floor = floor;
+    }
+    
+    time_t floor_start = time(NULL);
+
+    FILE* floor_log = openFloorLog(player, floor, floor_start);
+
+    char log_message[LINE_LEN];
+
+    snprintf(log_message, sizeof(log_message),
+             "Появились на клетке (%d, %d)", player->x, player->y);
+
+    writeFloorLog(floor_log, floor_start, log_message);
 
     int playing = 1;
 
@@ -706,7 +835,20 @@ void doAdventure(struct Player* player, int* day, int* hour,
         int interaction = (target != NULL);
         if (target == NULL || target->type == ENT_HEAL)
         {
+            int monsters_before = player->monsters_defeated;
+
            processBleeding(map, player);
+
+           int defeated = player->monsters_defeated - monsters_before;
+
+           for (int i = 0; i < defeated; i++)
+           {
+               snprintf(log_message, sizeof(log_message),
+                        "Побеждён монстр, получено %d золота",
+                        MONSTER_GOLD_PER_FLOOR * map->floor);
+
+               writeFloorLog(floor_log, floor_start, log_message);
+           }
 
            if (player->hp <= 0)
            {
@@ -728,6 +870,11 @@ void doAdventure(struct Player* player, int* day, int* hour,
                 {
                     snprintf(map->last_event, sizeof(map->last_event),
                             "Добыто: %s", names[target->drop_item_id]);
+                    snprintf(log_message, sizeof(log_message),
+                             "Добыт ресурс: %s",
+                             names[target->drop_item_id]);
+
+                    writeFloorLog(floor_log, floor_start, log_message);
                 }
                 else
                 {
@@ -759,7 +906,16 @@ void doAdventure(struct Player* player, int* day, int* hour,
           int player_hp_before = player->hp;
             int monster_hp_before = target->hp;
 
+            int monsters_before = player->monsters_defeated;
             fightMonster(map, player, target);
+            if (player->monsters_defeated > monsters_before)
+            {
+                snprintf(log_message, sizeof(log_message),
+                         "Побеждён монстр, получено %d золота",
+                         MONSTER_GOLD_PER_FLOOR * map->floor);
+
+                writeFloorLog(floor_log, floor_start, log_message);
+            }
 
             snprintf(map->last_event, sizeof(map->last_event),
                     "Монстру нанесено %d урона. Потеряно HP: %d",
@@ -781,6 +937,24 @@ void doAdventure(struct Player* player, int* day, int* hour,
            }
            player->x += dx;
            player->y += dy;
+        }
+        if (target == NULL || target->type == ENT_HEAL)
+        {
+            player->stats.steps++;
+            const char* direction = "";
+
+            switch (dir)
+            {
+            case 'W': direction = "север"; break;
+            case 'S': direction = "юг"; break;
+            case 'A': direction = "запад"; break;
+            case 'D': direction = "восток"; break;
+            }
+
+            snprintf(log_message, sizeof(log_message),
+                     "Шаг на %s", direction);
+
+            writeFloorLog(floor_log, floor_start, log_message);
         }
         moves++;
         
@@ -830,7 +1004,31 @@ void doAdventure(struct Player* player, int* day, int* hour,
                 playing = 0;
                 break;
             }
+            double floor_time = difftime(time(NULL), floor_start);
+
+            if (player->stats.best_floor_time < 0 ||
+                floor_time < player->stats.best_floor_time)
+            {
+                player->stats.best_floor_time = floor_time;
+            }
+
+            printf("Этаж пройден за %.0f сек.\n", floor_time);
+
+            writeFloorLog(floor_log, floor_start, "Поход завершён");
             // удаляем старую карту и создаем новый этаж
+            if (floor_log != NULL)
+            {
+                fclose(floor_log);
+            }
+
+            writeFloorLog(floor_log, floor_start,
+                          "Переход на следующий этаж");
+
+            if (floor_log != NULL)
+            {
+                fclose(floor_log);
+                floor_log = NULL;
+            }
             freeMap(map);
 
             floor++;
@@ -892,9 +1090,23 @@ void doAdventure(struct Player* player, int* day, int* hour,
 
             if (map == NULL)
             {
+              if (floor > player->stats.max_floor)
+              {
+                player->stats.max_floor = floor;
+              }
+                
                 printf("Ошибка: не хватило памяти для карты!\n");
                 return;
             }
+            floor_start = time(NULL);
+
+                        floor_log = openFloorLog(player, floor, floor_start);
+
+            snprintf(log_message, sizeof(log_message),
+                     "Появились на клетке (%d, %d)",
+                     player->x, player->y);
+
+            writeFloorLog(floor_log, floor_start, log_message);
 
             printf("Вы поднялись на этаж %d!\n", floor);
             continue;

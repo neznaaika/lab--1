@@ -44,6 +44,19 @@ struct Player* createPlayer()
     player->inventory[INVENTORY_SIZE - 1] = EMPTY_SLOT;
 
     clearEffects(&player->effects);
+
+    player->stats.steps = 0;
+    player->stats.resources = 0;
+    player->stats.heals = 0;
+    player->stats.monsters = 0;
+    player->stats.max_floor = 0;
+    player->stats.max_damage_dealt = 0;
+    player->stats.max_damage_taken = 0;
+    player->stats.best_floor_time = 0;
+    player->stats.total_time = -1;
+    player->resources_collected = 0;
+    player->monsters_defeated = 0;
+    player->session_start = time(NULL);
     return player;
 }
 
@@ -52,6 +65,8 @@ void freePlayer(struct Player* player)
 {
     if (player != NULL)
     {
+        printStats(player);
+        
         printf("Память структуры по адресу %p освобождена\n", (void*)player);
         free(player);
     }
@@ -169,6 +184,35 @@ void doSearchItem(struct Player* player, char names[][MAX_NAME_LEN])
     {
         printf("Предмета \"%s\" нет в рюкзаке.\n", name);
     }
+}
+
+void printStats(struct Player* player)
+{
+    printf("\n--- Статистика героя ---\n");
+    printf("Шагов: %d\n", player->stats.steps);
+    printf("Добыто ресурсов: %d\n", player->stats.resources);
+    printf("Собрано аптечек: %d\n", player->stats.heals);
+    printf("Побеждено монстров: %d\n", player->stats.monsters);
+    printf("Максимальный этаж: %d\n", player->stats.max_floor);
+    printf("Максимальный нанесённый урон: %d\n",
+           player->stats.max_damage_dealt);
+    printf("Максимальный полученный урон: %d\n",
+           player->stats.max_damage_taken);
+    if (player->stats.best_floor_time < 0)
+    {
+        printf("Лучшее время этажа: пока нет рекорда\n");
+    }
+    else
+    {
+        printf("Лучшее время этажа: %.0f сек.\n",
+               player->stats.best_floor_time);
+    }
+
+    double current_session = difftime(time(NULL),
+                                      player->session_start);
+
+    printf("Общее время игры: %.0f сек.\n",
+           player->stats.total_time + current_session);
 }
 
 void printPlayer(struct Player* player, int day, int hour,
